@@ -247,8 +247,8 @@ function DashboardBody({ data }: { data: DashboardData }): React.JSX.Element {
         <SummaryCard
           title="Saved This Pay Period"
           icon={PiggyBank}
-          value={formatCents(data.savings.allocatedThisPeriod, currency)}
-          tooltip="Amount automatically allocated toward your savings goals from paychecks received this period."
+          value={formatCents(data.savings.savedThisPeriod, currency)}
+          tooltip="Savings allocated from received paychecks, reduced by any negative Available to Spend."
         />
         <SummaryCard
           title="Reserved for Bills"
