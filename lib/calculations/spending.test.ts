@@ -4,6 +4,7 @@ import {
   computeBreakdown,
   paceStatus,
   recommendedDailySpending,
+  savedThisPeriodAfterOverspend,
 } from "./spending";
 import { formatCents, parseDollarsToCents } from "@/lib/formatting/money";
 
@@ -31,6 +32,20 @@ describe("recommendedDailySpending", () => {
   it("returns 0 when negative or no days remain", () => {
     expect(recommendedDailySpending(-500, 7)).toBe(0);
     expect(recommendedDailySpending(14000, 0)).toBe(0);
+  });
+});
+
+describe("savedThisPeriodAfterOverspend", () => {
+  it("keeps allocated savings when available to spend is positive", () => {
+    expect(savedThisPeriodAfterOverspend(25000, 10000)).toBe(25000);
+  });
+
+  it("subtracts negative available to spend from allocated savings", () => {
+    expect(savedThisPeriodAfterOverspend(25000, -10000)).toBe(15000);
+  });
+
+  it("does not report negative savings", () => {
+    expect(savedThisPeriodAfterOverspend(25000, -30000)).toBe(0);
   });
 });
 

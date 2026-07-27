@@ -65,6 +65,18 @@ export function recommendedDailySpending(availableCents: number, daysRemaining: 
   return Math.floor(availableCents / daysRemaining);
 }
 
+/**
+ * Savings kept this period after discretionary overspending has eaten into it.
+ * Positive available-to-spend does not increase savings, but negative available
+ * reduces savings down to a zero floor.
+ */
+export function savedThisPeriodAfterOverspend(
+  savingsAllocationCents: number,
+  availableToSpendCents: number
+): number {
+  return Math.max(0, savingsAllocationCents + Math.min(0, availableToSpendCents));
+}
+
 /** Average daily discretionary spending so far this period, in cents. */
 export function actualDailyPace(expensesCents: number, daysElapsed: number): number {
   if (daysElapsed <= 0) return 0;

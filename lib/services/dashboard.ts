@@ -12,6 +12,7 @@ import {
   computeBreakdown,
   paceStatus,
   recommendedDailySpending,
+  savedThisPeriodAfterOverspend,
   sumByTypes,
   type PaceStatus,
   type SpendingBreakdown,
@@ -56,6 +57,7 @@ export interface DashboardData {
   upcomingBillsTotal: number;
   savings: {
     allocatedThisPeriod: number;
+    savedThisPeriod: number;
     totalSaved: number;
     totalTarget: number;
     activeGoals: number;
@@ -98,7 +100,13 @@ export function getDashboardData(): DashboardData {
       billAllocationPerPaycheck: 0,
       upcomingBills: [],
       upcomingBillsTotal: 0,
-      savings: { allocatedThisPeriod: 0, totalSaved: 0, totalTarget: 0, activeGoals: 0 },
+      savings: {
+        allocatedThisPeriod: 0,
+        savedThisPeriod: 0,
+        totalSaved: 0,
+        totalTarget: 0,
+        activeGoals: 0,
+      },
       recentTransactions: [],
       nextPaycheck: null,
       recentAutoPayPayments,
@@ -148,6 +156,10 @@ export function getDashboardData(): DashboardData {
     expenseCents,
     refundCents,
   });
+  const savedThisPeriod = savedThisPeriodAfterOverspend(
+    savingsAllocation,
+    breakdown.availableToSpend
+  );
 
   const recommendedDaily = recommendedDailySpending(breakdown.availableToSpend, daysRemaining);
   // Target pace: what daily spending would have kept the whole period on budget.
@@ -211,6 +223,7 @@ export function getDashboardData(): DashboardData {
     upcomingBillsTotal,
     savings: {
       allocatedThisPeriod: savingsAllocation,
+      savedThisPeriod,
       totalSaved,
       totalTarget,
       activeGoals: activeGoals.length,
