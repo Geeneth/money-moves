@@ -24,6 +24,7 @@ export interface ReportsData {
     avgDailySpending: number;
   };
   byCategory: Array<{ name: string; value: number }>;
+  byCategoryTransactions: Record<string, ExpenseLineItem[]>;
   overTime: Array<{ date: string; label: string; spending: number }>;
   allocation: Array<{ name: string; value: number }>;
   monthly: Array<{ month: string; income: number; expenses: number }>;
@@ -38,6 +39,15 @@ export interface ReportsData {
   billReserve: { perPaycheck: number; annualTotal: number };
   topCategories: Array<{ name: string; value: number }>;
   vsPreviousPeriod: { current: number; previous: number; changePct: number | null };
+}
+
+export interface ExpenseLineItem {
+  id: string;
+  date: string;
+  description: string;
+  amount: number;
+  type: string;
+  notes: string | null;
 }
 
 export function getReportsData(fromISO: string, toISO: string): ReportsData {
@@ -58,20 +68,41 @@ export function getReportsData(fromISO: string, toISO: string): ReportsData {
 
   const categories = new Map(listCategories().map((c) => [c.id, c.name]));
   const byCategoryMap = new Map<string, number>();
+  const byCategoryTransactionsMap = new Map<string, ExpenseLineItem[]>();
+  const addLineItem = (name: string, t: (typeof txns)[number]): void => {
+    const list = byCategoryTransactionsMap.get(name) ?? [];
+    list.push({
+      id: t.id,
+      date: t.date,
+      description: t.description,
+      amount: t.type === "refund" ? -t.amount : t.amount,
+      type: t.type,
+      notes: t.notes,
+    });
+    byCategoryTransactionsMap.set(name, list);
+  };
   for (const t of txns) {
     if (t.type !== "expense" && t.type !== "bill_payment") continue;
     const name = (t.categoryId && categories.get(t.categoryId)) || "Uncategorized";
     byCategoryMap.set(name, (byCategoryMap.get(name) ?? 0) + t.amount);
+    addLineItem(name, t);
   }
   for (const t of txns) {
     if (t.type !== "refund") continue;
     const name = (t.categoryId && categories.get(t.categoryId)) || "Uncategorized";
     byCategoryMap.set(name, (byCategoryMap.get(name) ?? 0) - t.amount);
+    addLineItem(name, t);
   }
   const byCategory = [...byCategoryMap.entries()]
     .map(([name, value]) => ({ name, value }))
     .filter((c) => c.value > 0)
     .sort((a, b) => b.value - a.value);
+  const byCategoryTransactions: Record<string, ExpenseLineItem[]> = {};
+  for (const { name } of byCategory) {
+    byCategoryTransactions[name] = (byCategoryTransactionsMap.get(name) ?? []).sort((a, b) =>
+      b.date.localeCompare(a.date)
+    );
+  }
 
   // Spending over time (daily buckets; discretionary + bills).
   const days = eachDayOfInterval({ start: fromISODate(fromISO), end: fromISODate(toISO) });
@@ -191,6 +222,7 @@ export function getReportsData(fromISO: string, toISO: string): ReportsData {
       avgDailySpending,
     },
     byCategory,
+    byCategoryTransactions,
     overTime,
     allocation,
     monthly,

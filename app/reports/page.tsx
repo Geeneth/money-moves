@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { ReportRangePicker, type ReportPreset } from "@/components/reports/report-range-picker";
 import { StatCallouts } from "@/components/reports/stat-callouts";
 import { SpendingByCategoryDonut } from "@/components/charts/spending-by-category-donut";
+import { ExpenseTypeBarChart } from "@/components/charts/expense-type-bar-chart";
+import { ExpenseCategoryDialog } from "@/components/reports/expense-category-dialog";
 import { IncomeAllocationBar } from "@/components/charts/income-allocation-bar";
 import { SpendingOverTimeChart } from "@/components/charts/spending-over-time-chart";
 import { SavingsProgressChart } from "@/components/charts/savings-progress-chart";
@@ -107,6 +109,8 @@ export default function ReportsPage(): React.JSX.Element {
 }
 
 function ReportsBody({ data }: { data: ReportsData }): React.JSX.Element {
+  const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
+
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
@@ -116,6 +120,19 @@ function ReportsBody({ data }: { data: ReportsData }): React.JSX.Element {
       <StatCallouts data={data} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">Spending by Expense Type</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ExpenseTypeBarChart
+              data={data.byCategory}
+              currency={data.currency}
+              onSelect={setSelectedCategory}
+            />
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Spending by Category</CardTitle>
@@ -183,6 +200,15 @@ function ReportsBody({ data }: { data: ReportsData }): React.JSX.Element {
           </CardContent>
         </Card>
       </div>
+
+      <ExpenseCategoryDialog
+        categoryName={selectedCategory}
+        transactions={selectedCategory ? data.byCategoryTransactions[selectedCategory] ?? [] : []}
+        currency={data.currency}
+        onOpenChange={(open) => {
+          if (!open) setSelectedCategory(null);
+        }}
+      />
     </div>
   );
 }
